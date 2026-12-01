@@ -1,9 +1,8 @@
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
-import { Bell, MapPin, Wind } from 'lucide-react-native';
+import { MapPin, Wind } from 'lucide-react-native';
 
 import { useGeolocation } from '@/hooks/useGeolocation';
-import { registerForPush } from '@/lib/push';
 import { updateSettings } from '@/state/app';
 import { useTheme, useThemedStyles } from '@/theme/ThemeProvider';
 import { font, radius, spacing, type as typo, type ThemeColors } from '@/theme/tokens';
@@ -24,12 +23,6 @@ const STEPS: Step[] = [
     body: 'AQI terkini, prakiraan tujuh hari, dan riwayat dari Open-Meteo — semua di satu tempat.',
   },
   {
-    key: 'notify',
-    icon: Bell,
-    title: 'Ketahui saat udara memburuk',
-    body: 'Server Awanin memeriksa kualitas udara tiap 15 menit dan mengirim peringatan walau aplikasi ditutup.',
-  },
-  {
     key: 'location',
     icon: MapPin,
     title: 'Pantau titikmu sendiri',
@@ -38,14 +31,17 @@ const STEPS: Step[] = [
 ];
 
 /**
- * First-run overlay. Permissions are requested here with context, not on a cold
+ * First-run overlay. Only location is asked here with context, not on a cold
  * start, and every step can be skipped: the app remains fully usable without
- * either permission (push just falls back to the in-app feed).
+ * it. Notification permission is intentionally NOT asked on first launch —
+ * there is no backend/server push yet, so prompting for it here only promised
+ * something that does not exist (and surfaced a raw Firebase error). Users
+ * opt in later, deliberately, on the Notifikasi screen; until then
+ * notifications stay in the in-app feed.
  */
 export function Onboarding() {
   const [step, setStep] = useState(0);
   const [note, setNote] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
   const { locating, error: locateError, locate } = useGeolocation();
   const styles = useThemedStyles(createStyles);
   const { colors } = useTheme();
@@ -55,18 +51,6 @@ export function Onboarding() {
   const last = step === STEPS.length - 1;
 
   const finish = () => updateSettings({ onboarded: true });
-
-  const allowNotifications = async () => {
-    setBusy(true);
-    setNote(null);
-    const result = await registerForPush();
-    setNote(
-      result.token
-        ? 'Notifikasi diizinkan. Server akan mengirim peringatan AQI.'
-        : result.reason ?? 'Notifikasi belum bisa diaktifkan.',
-    );
-    setBusy(false);
-  };
 
   /**
    * Asking for the permission alone used to end the step with an instruction
@@ -104,20 +88,6 @@ export function Onboarding() {
         <Text style={styles.body}>{current.body}</Text>
 
         {step === 1 ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Izinkan notifikasi"
-            onPress={() => void allowNotifications()}
-            disabled={busy}
-            style={({ pressed }) => [styles.secondary, pressed && styles.pressed]}
-          >
-            <Text style={styles.secondaryLabel}>
-              {busy ? 'Meminta izin…' : 'Izinkan notifikasi'}
-            </Text>
-          </Pressable>
-        ) : null}
-
-        {step === 2 ? (
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Izinkan lokasi"

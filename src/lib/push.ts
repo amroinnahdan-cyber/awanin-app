@@ -382,14 +382,14 @@ export async function registerForPush(): Promise<PushRegistration> {
 
     const { data } = await notifications.getExpoPushTokenAsync({ projectId: id });
     return { token: data, supported: true, reason: null };
-  } catch (error) {
+  } catch {
+    // Never surface the raw native error (e.g. Firebase's "Default FirebaseApp
+    // is not initialized") to the user — it leaks implementation detail and
+    // reads as a crash. Every failure here degrades to the same calm sentence.
     return {
       token: null,
       supported: false,
-      reason:
-        error instanceof Error
-          ? `Push belum bisa didaftarkan: ${error.message}`
-          : 'Push belum bisa didaftarkan di perangkat ini.',
+      reason: 'Push belum bisa didaftarkan di perangkat ini.',
     };
   }
 }
