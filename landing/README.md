@@ -64,10 +64,11 @@ Hosting statis lain juga bisa: GitHub Pages, Netlify, atau Cloudflare Pages
 dengan *publish directory* `landing/`.
 
 Tautan unduhan APK menunjuk ke aset GitHub Release
-(`github.com/amroinnahdan-cyber/awanin-app/releases/download/v1.3.4-preview.1/awanin-1.3.4-preview.apk`
-— build preview 1.3.4 dengan onboarding tanpa langkah notifikasi),
-bukan artefak EAS yang punya masa berlaku unduhan. Rilis produksi terakhir
-yang bertanda tangan keystore rilis tetap ada di tag `v1.3.4`.
+(`github.com/amroinnahdan-cyber/awanin-app/releases/download/v1.3.5/awanin-1.3.5.apk`
+— build production 1.3.5 bertanda tangan keystore rilis yang sama dengan
+v1.3.4, sertifikat SHA-256 `085cfb72fe24e3184c1aefa26560dea2e731fae50be00b85f213c7180a613d9d`),
+bukan artefak EAS yang punya masa berlaku unduhan. Rilis preview
+`v1.3.4-preview.1` tetap ada untuk arsip.
 ### Checklist rilis APK baru
 
 1. Buat release `v<versi>` dengan aset `awanin-<versi>.apk`.
