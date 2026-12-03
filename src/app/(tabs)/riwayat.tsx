@@ -18,9 +18,11 @@ import { Card, Chip, InlineError, SectionTitle, Skeleton } from '@/components/ui
 import { useSelectedAir, useSelectedHistory } from '@/hooks/useAirQuality';
 import { useTopInset } from '@/hooks/useTopInset';
 import {
+  AQI_CATEGORIES,
   categoryFor,
   dayLabel,
   indexUnit,
+  ISPU_CATEGORIES,
   pollutantBand,
   readableOn,
   type IndexScale,
@@ -151,7 +153,10 @@ function Chart({
                 Math.max(last.x - TOOLTIP_WIDTH / 2, 0),
                 plotWidth - TOOLTIP_WIDTH
               ),
-              top: last.y - 32,
+              // Keep the bubble inside the plot: at a high AQI the point sits
+              // close to the 200 line, so a fixed 32px offset would push it
+              // above the chart and over the summary.
+              top: last.y >= 32 ? last.y - 32 : last.y + 10,
             },
           ]}
           pointerEvents="none"
@@ -294,16 +299,16 @@ export default function RiwayatScreen() {
 
             <Chart points={days} scale={scale} />
             <View style={styles.legend}>
-              {[
-                { label: 'Baik', color: categoryFor(25, scale).color },
-                { label: 'Sedang', color: categoryFor(75, scale).color },
-                { label: 'Tidak Sehat', color: categoryFor(150, scale).color },
-              ].map((entry) => (
-                <View key={entry.label} style={styles.legendItem}>
-                  <View style={[styles.legendDot, { backgroundColor: entry.color }]} />
-                  <Text style={styles.legendLabel}>{entry.label}</Text>
-                </View>
-              ))}
+              {(scale === 'ispu' ? ISPU_CATEGORIES : AQI_CATEGORIES)
+                // Only the bands the 0–200 chart can actually draw, so the
+                // legend names the same colours the points use.
+                .filter((entry) => entry.min < Y_MAX)
+                .map((entry) => (
+                  <View key={entry.label} style={styles.legendItem}>
+                    <View style={[styles.legendDot, { backgroundColor: entry.color }]} />
+                    <Text style={styles.legendLabel}>{entry.short}</Text>
+                  </View>
+                ))}
             </View>
           </Card>
         )}

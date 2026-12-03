@@ -13,24 +13,28 @@ Inter dari Google Fonts, dengan fallback font sistem bila offline. Aset
 
 Bagian halaman: hero, statistik, masalah & solusi, 10 fitur, galeri 5 layar,
 data & transparansi (Open-Meteo, dua skala indeks, batasan CAMS, cache
-backend), kuis edukasi, bagian "Yang baru" (pengingat pagi terjadwal), dan bagian unduhan (APK + Expo Go).
+backend), kuis edukasi, bagian "Yang baru" (perbaikan grafik Riwayat), dan bagian unduhan (APK + Expo Go).
 
 ## Tangkapan layar
 
-Lima PNG di `assets/` adalah tangkapan layar **aplikasi versi 1.3.0**, bukan
-mockup Figma: diambil dari build web React Native yang sama pada viewport
-390×844 @2× (tema terang, data Jakarta Pusat), lalu dipakai apa adanya.
+Lima PNG di `assets/` adalah tangkapan layar **aplikasi**, bukan mockup Figma:
+diambil dari build web React Native yang sama pada viewport 390×844 @2× (tema
+terang, data Jakarta Pusat), lalu dipakai apa adanya. Empat layar berasal dari
+versi 1.3.0; `screen-riwayat-136.png` diambil ulang dari versi 1.3.6 setelah
+perbaikan grafik.
 
 | Berkas | Layar |
 | --- | --- |
 | `screen-beranda.png` | Beranda — ring AQI, polutan, prakiraan 5 hari, waktu terbaik olahraga |
 | `screen-sekitar.png` | Sekitar — posisi perangkat, AQI, jarak ke tiap titik |
-| `screen-riwayat.png` | Riwayat — tren 7 hari, rentang kustom, detail polutan |
+| `screen-riwayat-136.png` | Riwayat — tren 7 hari, legenda kategori, rentang kustom, detail polutan |
 | `screen-indonesia.png` | Indonesia — rata-rata nasional, terbersih/terburuk, peringkat |
 | `screen-peta.png` | Peta — 100 kota di OpenStreetMap, mode AQI atau PM2.5 |
 
-Bila UI berubah, ambil ulang kelima layar di 390×844 (tema terang) dan timpa
-berkas dengan nama yang sama — halaman tidak perlu diubah.
+Bila UI berubah, ambil ulang layar di 390×844 (tema terang), simpan dengan nama
+ber-versi baru (mis. `screen-riwayat-136.png`), lalu perbarui referensi di
+`index.html`. Jangan menimpa nama lama: `vercel.json` memberi cache satu tahun
+`immutable` untuk `/assets/*`, jadi browser akan terus memakai gambar lama.
 
 ## Menjalankan
 
