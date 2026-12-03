@@ -1,5 +1,12 @@
 import { useState } from 'react';
-import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
+import {
+  Platform,
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import { router } from 'expo-router';
 import Svg, { Line, Path } from 'react-native-svg';
 import { ArrowLeft, ChevronDown, MapPin } from 'lucide-react-native';
@@ -27,8 +34,12 @@ import { Text } from '@/components/Text';
 const CUSTOM_RANGES = [14, 60, 90];
 
 const AXIS_WIDTH = 30;
-const PLOT_WIDTH = 294;
+const AXIS_GAP = 4;
+const CARD_PADDING = 16;
 const PLOT_HEIGHT = 140;
+const PLOT_INSET = 4;
+const TOOLTIP_WIDTH = 54;
+const LABEL_WIDTH = 18;
 const Y_MAX = 200;
 // Three gridlines, not five: at 140px of plot the five labels sat ~31px apart,
 // which a capped 1.3× label still crowded once the system font grew.
@@ -40,6 +51,19 @@ function Chart({
 }: { points: { day: string; avg: number }[]; scale?: IndexScale }) {
   const styles = useThemedStyles(createStyles);
   const { colors } = useTheme();
+  const { width: windowWidth } = useWindowDimensions();
+  // The web ScrollView keeps a scrollbar gutter inside its own width, while
+  // `useWindowDimensions` still reports the full window. Native has no gutter.
+  const scrollbarWidth = Platform.OS === 'web' ? 15 : 0;
+  const plotWidth = Math.max(
+    120,
+    windowWidth -
+      spacing.gutter * 2 -
+      CARD_PADDING * 2 -
+      scrollbarWidth -
+      AXIS_WIDTH -
+      AXIS_GAP
+  );
 
   if (points.length === 0) {
     return (
@@ -53,17 +77,35 @@ function Chart({
     const clamped = Math.min(Math.max(value, 0), Y_MAX);
     return PLOT_HEIGHT - (clamped / Y_MAX) * (PLOT_HEIGHT - 16) - 8;
   };
-  const step = points.length > 1 ? PLOT_WIDTH / (points.length - 1) : 0;
+  // Keep the endpoint dots inside the SVG instead of letting their right half
+  // fall outside the card. The chart itself is measured on layout so it fills
+  // narrow phones without overflowing the card.
+  const plotLeft = PLOT_INSET;
+  const plotRight = Math.max(plotLeft, plotWidth - PLOT_INSET);
+  const step = points.length > 1 ? (plotRight - plotLeft) / (points.length - 1) : 0;
   // Roughly six labels whatever the range: at 90 days a fixed `% 5` printed
   // eighteen of them on top of each other.
   const labelStep = Math.max(1, Math.ceil(points.length / 6));
-  const coords = points.map((point, index) => ({ x: index * step, y: yFor(point.avg) }));
+  const coords = points.map((point, index) => ({
+    x: plotLeft + index * step,
+    y: yFor(point.avg),
+  }));
 
   const line = coords
     .map((coord, index) => `${index === 0 ? 'M' : 'L'} ${coord.x} ${coord.y}`)
     .join(' ');
   const area = `${line} L ${coords[coords.length - 1].x} ${PLOT_HEIGHT} L 0 ${PLOT_HEIGHT} Z`;
   const last = coords[coords.length - 1];
+
+  const labelLeft = (index: number) => {
+    if (points.length === 1) return 0;
+    if (index === 0) return 0;
+    if (index === points.length - 1) return plotWidth - LABEL_WIDTH;
+    return Math.min(
+      Math.max(coords[index].x - LABEL_WIDTH / 2, 0),
+      plotWidth - LABEL_WIDTH
+    );
+  };
 
   return (
     <View style={styles.chartWrap}>
@@ -77,12 +119,12 @@ function Chart({
           ))}
       </View>
       <View>
-        <Svg width={PLOT_WIDTH} height={PLOT_HEIGHT}>
+        <Svg width={plotWidth} height={PLOT_HEIGHT}>
           {Y_TICKS.map((tick) => (
             <Line
               key={tick}
               x1={0}
-              x2={PLOT_WIDTH}
+              x2={plotWidth}
               y1={yFor(tick)}
               y2={yFor(tick)}
               stroke={colors.border}
@@ -104,7 +146,13 @@ function Chart({
         <View
           style={[
             styles.tooltip,
-            { left: Math.min(Math.max(last.x - 18, 0), PLOT_WIDTH - 36), top: last.y - 32 },
+            {
+              left: Math.min(
+                Math.max(last.x - TOOLTIP_WIDTH / 2, 0),
+                plotWidth - TOOLTIP_WIDTH
+              ),
+              top: last.y - 32,
+            },
           ]}
           pointerEvents="none"
         >
@@ -124,7 +172,10 @@ function Chart({
             return (
               <Text
                 key={point.day}
-                style={[styles.chartLabel, { left: index * step, color: colors.mutedText }]}
+                style={[
+                  styles.chartLabel,
+                  { left: labelLeft(index), width: LABEL_WIDTH, color: colors.mutedText },
+                ]}
               >
                 {show ? dayLabel(point.day) : ''}
               </Text>
@@ -396,8 +447,9 @@ function createStyles(colors: ThemeColors) {
       marginTop: 4,
     },
     chartWrap: {
+      width: '100%' as const,
       flexDirection: 'row' as const,
-      gap: 4,
+      gap: AXIS_GAP,
     },
     yTick: {
       position: 'absolute' as const,
@@ -408,7 +460,7 @@ function createStyles(colors: ThemeColors) {
     },
     tooltip: {
       position: 'absolute' as const,
-      minWidth: 36,
+      width: TOOLTIP_WIDTH,
       alignItems: 'center' as const,
       backgroundColor: colors.accent,
       borderRadius: 8,
