@@ -1,9 +1,38 @@
 # Changelog
 
 Riwayat rilis aplikasi Android Awanin. Versi mengikuti `expo.version` dan tanggal
-mengikuti publikasi GitHub Release. Tiga rilis terakhir (1.3.2–1.3.4) semuanya
-bertema pengingat pagi: 1.3.2 memasang fiturnya, 1.3.3 membuatnya tepat waktu,
-1.3.4 membuatnya jujur dan terbaca pembaca layar.
+mengikuti publikasi GitHub Release. Rilis 1.3.6 memperbaiki grafik riwayat yang
+terpotong; 1.3.5 menghapus langkah notifikasi dari onboarding.
+
+## [1.3.6] — 3 Desember 2026
+
+### Diperbaiki
+- **Grafik Riwayat tidak lagi terpotong di tepi kanan.** Lebar plot mengikuti
+  ukuran layar dan padding kartu; titik terakhir, label hari, dan badge nilai
+  tetap berada di dalam kartu, termasuk di ponsel sempit.
+
+### Catatan
+- Hanya tata letak grafik yang berubah. Sumber data Open-Meteo, perhitungan AQI,
+  dan riwayat tidak berubah.
+
+## [1.3.5] — 1 Desember 2026
+
+### Diubah
+- **Langkah notifikasi dihapus dari onboarding first-run.** Layar “Ketahui saat udara
+  memburuk” menjanjikan server yang memeriksa tiap 15 menit — padahal backend push
+  belum ada. Onboarding kini dua langkah: pengenalan dan lokasi. Izin notifikasi
+  diminta secara sadar di layar Notifikasi.
+
+### Diperbaiki
+- **`registerForPush()` tidak lagi menampilkan error native mentah.** Kalimat
+  “Default FirebaseApp is not initialized…” diganti pesan netral yang bisa dibaca
+  pengguna.
+
+### Catatan
+- APK ditandatangani keystore rilis yang sama dengan 1.2.0–1.3.4 (sertifikat SHA-256
+  `085cfb72…d9d`, terverifikasi), sehingga pengguna lama bisa update tanpa uninstall.
+- Notifikasi lokal (feed saat aplikasi dibuka) dan Pengingat pagi tetap berjalan
+  tanpa server maupun Firebase.
 
 ## [1.3.4] — 9 November 2026
 
