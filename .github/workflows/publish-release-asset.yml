@@ -22,6 +22,8 @@ on:
       name:
         description: 'Asset filename, e.g. awanin-1.3.2.apk'
         required: true
+  release:
+    types: [created]
 
 permissions:
   contents: write
@@ -30,14 +32,45 @@ jobs:
   upload:
     runs-on: ubuntu-latest
     steps:
+      # A release can carry its EAS artifact URL in the body, so publishing the
+      # release is enough to attach the APK without a local 100 MB upload.
+      - name: Resolve artifact
+        id: resolve
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          RELEASE_BODY: ${{ github.event.release.body }}
+          INPUT_TAG: ${{ inputs.tag }}
+          INPUT_URL: ${{ inputs.url }}
+          INPUT_NAME: ${{ inputs.name }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT_NAME" = "release" ]; then
+            TAG="$RELEASE_TAG"
+            URL="$(printf '%s\n' "$RELEASE_BODY" | grep -oE 'https://expo\.dev/artifacts/eas/[A-Za-z0-9._-]+\.apk' | head -n1)"
+            NAME="awanin-${TAG#v}.apk"
+          else
+            TAG="$INPUT_TAG"
+            URL="$INPUT_URL"
+            NAME="$INPUT_NAME"
+          fi
+          test -n "$TAG"
+          test -n "$URL"
+          test -n "$NAME"
+          {
+            echo "tag=$TAG"
+            echo "url=$URL"
+            echo "name=$NAME"
+          } >> "$GITHUB_OUTPUT"
+
       - name: Download the APK
         run: |
           set -euo pipefail
           curl -fL --retry 4 --retry-delay 5 -o "${ASSET_NAME}" "${ASSET_URL}"
           echo "bytes=$(stat -c%s "${ASSET_NAME}")" >> "$GITHUB_OUTPUT"
         env:
-          ASSET_NAME: ${{ inputs.name }}
-          ASSET_URL: ${{ inputs.url }}
+          ASSET_NAME: ${{ steps.resolve.outputs.name }}
+          ASSET_URL: ${{ steps.resolve.outputs.url }}
         id: download
 
       - name: Check it is a real APK
@@ -47,13 +80,13 @@ jobs:
           # An APK is a ZIP: refuse to publish an HTML error page as a download.
           head -c 2 "${ASSET_NAME}" | grep -q 'PK'
         env:
-          ASSET_NAME: ${{ inputs.name }}
+          ASSET_NAME: ${{ steps.resolve.outputs.name }}
 
       - name: Attach to the release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          ASSET_NAME: ${{ inputs.name }}
-          TAG: ${{ inputs.tag }}
+          ASSET_NAME: ${{ steps.resolve.outputs.name }}
+          TAG: ${{ steps.resolve.outputs.tag }}
           REPO: ${{ github.repository }}
         # No checkout step, so `gh` cannot infer the repo from .git: pass it.
         run: gh release upload "${TAG}" "${ASSET_NAME}" --clobber -R "${REPO}"
